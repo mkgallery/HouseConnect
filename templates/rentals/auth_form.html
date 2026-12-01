@@ -1,3 +1,0 @@
-{% extends 'base.html' %}
-{% block content %}<section class="form-card narrow"><h1 data-en="{{ title }}" data-sw="{{ title }}">{{ title }}</h1><p class="muted" data-en="Use your phone number and a simple password." data-sw="Tumia namba yako ya simu na nenosiri rahisi.">Use your phone number and a simple password.</p>
-<form method="post">{% csrf_token %}{{ form.non_field_errors }}{% for field in form %}<label>{{ field.label }}{{ field }}{{ field.errors }}</label>{% endfor %}<button type="submit" data-en="{{ button }}" data-sw="{{ button }}">{{ button }}</button></form><p><a href="{% url alternate_url %}">{{ alternate }}</a></p></section>{% endblock %}
