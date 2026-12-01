@@ -1,7 +1,129 @@
 {% extends 'base.html' %}
 {% block content %}
-<section class="dashboard-head"><div><p class="eyebrow" data-en="YOUR SPACE" data-sw="ENEO LAKO">YOUR SPACE</p><h1>{{ user.first_name|default:user.username }}</h1><p class="muted" data-en="Manage your requests or list a home." data-sw="Simamia maombi yako au orodhesha nyumba.">Manage your requests or list a home.</p></div><a class="button" href="{% url 'house_create' %}" data-en="List a house" data-sw="Orodhesha nyumba">List a house</a></section>
-<section><h2 data-en="Your room requests" data-sw="Maombi yako ya vyumba">Your room requests</h2>{% for booking in renter_bookings %}<div class="booking"><div><strong>{{ booking.room.house.title }} — {{ booking.room.room_number }}</strong><p class="muted">{{ booking.room.house.location }} · {{ booking.get_status_display }}</p></div><div><small data-en="Owner" data-sw="Mwenye nyumba">Owner</small><br>{{ booking.room.house.owner_name }} · <a href="tel:{{ booking.room.house.owner_phone }}">{{ booking.room.house.owner_phone }}</a></div></div>{% empty %}<p class="muted" data-en="You have not requested a room yet." data-sw="Bado hujaomba chumba.">You have not requested a room yet.</p>{% endfor %}</section>
-<section><h2 data-en="Requests for your homes" data-sw="Maombi ya nyumba zako">Requests for your homes</h2>{% for booking in owner_bookings %}<div class="booking"><div><strong>{{ booking.room.house.title }} — Room {{ booking.room.room_number }}</strong><p>{{ booking.renter.first_name }} · <a href="tel:{{ booking.renter.username }}">{{ booking.renter.username }}</a></p><small>{{ booking.get_status_display }} until {{ booking.held_until|date:"d M, H:i" }}</small></div>{% if booking.status == 'held' %}<form method="post" action="{% url 'release_booking' booking.pk %}">{% csrf_token %}<button class="secondary" data-en="Release room" data-sw="Achilia chumba">Release room</button></form>{% endif %}</div>{% empty %}<p class="muted" data-en="No room requests yet." data-sw="Bado hakuna maombi ya chumba.">No room requests yet.</p>{% endfor %}</section>
-<section><div class="section-heading"><h2 data-en="Your listed homes" data-sw="Nyumba zako zilizoorodheshwa">Your listed homes</h2></div><div class="house-grid">{% for house in houses %}<article class="house-card"><div class="card-content"><span class="pill">{{ house.house_number }}</span><h3>{{ house.title }}</h3><p class="muted">{{ house.location }} · {{ house.rooms.count }} rooms</p><div class="actions"><a href="{% url 'house_image_add' house.pk %}">Add exterior photo</a><a href="{% url 'room_create' house.pk %}">Add room</a></div>{% for room in house.rooms.all %}<div class="room-row">{{ room.room_number }} · {{ room.get_status_display }} <a href="{% url 'room_image_add' room.pk %}">Add photo</a></div>{% endfor %}</div></article>{% empty %}<div class="empty">You have not listed a house yet.</div>{% endfor %}</div></section>
+<section class="dashboard-head">
+  <div>
+    <p class="eyebrow" data-en="YOUR SPACE" data-sw="ENEO LAKO">YOUR SPACE</p>
+    <h1>{{ user.first_name|default:user.username }}</h1>
+    {% if account_role == "owner" %}
+      <p class="muted" data-en="Register homes, add rooms, and manage requests and contracts." data-sw="Sajili nyumba, ongeza vyumba, na simamia maombi na mikataba.">Register homes, add rooms, and manage requests and contracts.</p>
+    {% else %}
+      <p class="muted" data-en="Review your room requests and the homes you selected." data-sw="Angalia maombi yako ya vyumba na nyumba ulizochagua.">Review your room requests and the homes you selected.</p>
+    {% endif %}
+  </div>
+  {% if account_role == "owner" %}
+    <a class="button" href="{% url 'house_create' %}" data-en="Register a house" data-sw="Sajili nyumba">Register a house</a>
+  {% else %}
+    <a class="button" href="{% url 'home' %}" data-en="Find a home" data-sw="Tafuta nyumba">Find a home</a>
+  {% endif %}
+</section>
+
+{% if account_role == "owner" %}
+  <section>
+    <h2 data-en="Requests for your homes" data-sw="Maombi ya nyumba zako">Requests for your homes</h2>
+    {% for booking in owner_bookings %}
+      <article class="booking contract-booking">
+        <div>
+          <strong>{{ booking.room.house.title }} — <span data-en="Room" data-sw="Chumba">Room</span> {{ booking.room.room_number }}</strong>
+          <p class="muted">{{ booking.room.house.house_number }} · {{ booking.room.house.location }}</p>
+          <p>{{ booking.renter.first_name }} · <a href="tel:{{ booking.renter.username }}">{{ booking.renter.username }}</a></p>
+          <small>{{ booking.get_status_display }}{% if booking.status == 'held' %} · <span data-en="until" data-sw="hadi">until</span> {{ booking.held_until|date:"d/m/Y H:i" }}{% endif %}</small>
+        </div>
+        <div class="contract-actions">
+          {% if booking.status == "held" %}
+            <form method="post" action="{% url 'accept_booking' booking.pk %}">{% csrf_token %}<button data-en="Accept request" data-sw="Kubali ombi">Accept request</button></form>
+            <form method="post" action="{% url 'release_booking' booking.pk %}">{% csrf_token %}<button class="secondary" data-en="Decline and release" data-sw="Kataa na uachilie">Decline and release</button></form>
+          {% elif booking.status == "confirmed" %}
+            {% if booking.rental_contract %}
+              <a class="button secondary" href="{% url 'download_contract' booking.rental_contract.pk %}" data-en="Download contract PDF" data-sw="Pakua PDF ya mkataba">Download contract PDF</a>
+              <p><span data-en="Contract status:" data-sw="Hali ya mkataba:">Contract status:</span> {{ booking.rental_contract.get_status_display }}</p>
+              {% if booking.rental_contract.signed_pdf %}
+                <a href="{% url 'download_signed_contract' booking.rental_contract.pk %}" data-en="Download renter's signed PDF" data-sw="Pakua PDF iliyosainiwa na mpangaji">Download renter's signed PDF</a>
+              {% endif %}
+              {% if booking.rental_contract.status == "signed" %}
+                <form method="post" action="{% url 'complete_contract' booking.rental_contract.pk %}">{% csrf_token %}<button data-en="Confirm signed contract" data-sw="Thibitisha mkataba uliosainiwa">Confirm signed contract</button></form>
+              {% elif booking.rental_contract.status == "complete" %}
+                <p data-en="You confirmed receipt of the signed contract." data-sw="Umethibitisha kupokea mkataba uliosainiwa.">You confirmed receipt of the signed contract.</p>
+              {% endif %}
+            {% elif booking.room.house.contract_terms %}
+              <a class="button" href="{% url 'issue_contract' booking.pk %}" data-en="Issue contract" data-sw="Toa mkataba">Issue contract</a>
+            {% else %}
+              <a class="button" href="{% url 'house_contract_terms' booking.room.house.pk %}" data-en="Create contract terms first" data-sw="Unda masharti ya mkataba kwanza">Create contract terms first</a>
+            {% endif %}
+          {% endif %}
+        </div>
+      </article>
+    {% empty %}
+      <p class="muted" data-en="No room requests yet." data-sw="Bado hakuna maombi ya chumba.">No room requests yet.</p>
+    {% endfor %}
+  </section>
+
+  <section>
+    <h2 data-en="Your registered homes" data-sw="Nyumba zako zilizosajiliwa">Your registered homes</h2>
+    <div class="house-grid">
+      {% for house in houses %}
+        <article class="house-card">
+          <div class="card-content">
+            <span class="pill"><span data-en="House no." data-sw="Namba ya nyumba">House no.</span> {{ house.house_number }}</span>
+            <h3>{{ house.title }}</h3>
+            <p class="muted">{{ house.location }} · {{ house.rooms.count }} <span data-en="rooms" data-sw="vyumba">rooms</span></p>
+            <div class="actions">
+              <a href="{% url 'house_detail' house.pk %}" data-en="View details" data-sw="Tazama maelezo">View details</a>
+              <a href="{% url 'house_image_add' house.pk %}" data-en="Add exterior photo" data-sw="Ongeza picha ya nje">Add exterior photo</a>
+              <a href="{% url 'room_create' house.pk %}" data-en="Add room" data-sw="Ongeza chumba">Add room</a>
+              {% if house.contract_terms %}
+                <a href="{% url 'house_contract_terms' house.pk %}" data-en="Edit contract terms" data-sw="Hariri masharti ya mkataba">Edit contract terms</a>
+              {% else %}
+                <a href="{% url 'house_contract_terms' house.pk %}" data-en="Create contract terms" data-sw="Unda masharti ya mkataba">Create contract terms</a>
+              {% endif %}
+            </div>
+            {% for room in house.rooms.all %}
+              <div class="room-row">{{ room.room_number }} · {{ room.get_status_display }} <a href="{% url 'room_image_add' room.pk %}" data-en="Add photo" data-sw="Ongeza picha">Add photo</a></div>
+            {% endfor %}
+          </div>
+        </article>
+      {% empty %}
+        <div class="empty" data-en="You have not registered a house yet." data-sw="Bado hujasajili nyumba.">You have not registered a house yet.</div>
+      {% endfor %}
+    </div>
+  </section>
+{% else %}
+  <section>
+    <h2 data-en="Your room requests" data-sw="Maombi yako ya vyumba">Your room requests</h2>
+    {% for booking in renter_bookings %}
+      <article class="booking contract-booking">
+        <div>
+          <strong>{{ booking.room.house.title }} — {{ booking.room.room_number }}</strong>
+          <p class="muted"><span data-en="House no." data-sw="Namba ya nyumba">House no.</span> {{ booking.room.house.house_number }} · {{ booking.room.house.location }}</p>
+          <p>{{ booking.room.house.description|truncatewords:30 }}</p>
+          <small>{{ booking.get_status_display }}</small>
+          {% if booking.rental_contract %}
+            <p><span data-en="Contract status:" data-sw="Hali ya mkataba:">Contract status:</span> {{ booking.rental_contract.get_status_display }}</p>
+            <a class="button secondary" href="{% url 'download_contract' booking.rental_contract.pk %}" data-en="Download and print contract PDF" data-sw="Pakua na uchapishe PDF ya mkataba">Download and print contract PDF</a>
+            {% if booking.rental_contract.status == "issued" %}
+              <a class="button" href="{% url 'upload_signed_contract' booking.rental_contract.pk %}" data-en="Upload signed contract PDF" data-sw="Pakia PDF ya mkataba uliosainiwa">Upload signed contract PDF</a>
+            {% elif booking.rental_contract.status == "signed" %}
+              <p data-en="Your signed PDF was sent to the owner. It is waiting for their review." data-sw="PDF yako iliyosainiwa imetumwa kwa mwenye nyumba. Inasubiri ukaguzi wake.">Your signed PDF was sent to the owner. It is waiting for their review.</p>
+              <a href="{% url 'download_signed_contract' booking.rental_contract.pk %}" data-en="Download your uploaded signed PDF" data-sw="Pakua PDF yako iliyosainiwa">Download your uploaded signed PDF</a>
+            {% elif booking.rental_contract.status == "complete" %}
+              <p data-en="The owner confirmed the signed contract." data-sw="Mwenye nyumba amethibitisha mkataba uliosainiwa.">The owner confirmed the signed contract.</p>
+              <a href="{% url 'download_signed_contract' booking.rental_contract.pk %}" data-en="Download signed contract PDF" data-sw="Pakua PDF ya mkataba uliosainiwa">Download signed contract PDF</a>
+            {% endif %}
+          {% else %}
+            <p data-en="The owner has not issued a contract yet. Contact them to finish negotiating the terms." data-sw="Mwenye nyumba bado hajatuma mkataba. Wasiliana naye ili kumaliza kujadiliana masharti.">The owner has not issued a contract yet. Contact them to finish negotiating the terms.</p>
+          {% endif %}
+        </div>
+        <div>
+          <small data-en="Owner contact" data-sw="Mawasiliano ya mwenye nyumba">Owner contact</small><br>
+          {{ booking.room.house.owner_name }} · <a href="tel:{{ booking.room.house.owner_phone }}">{{ booking.room.house.owner_phone }}</a>
+          <p><a href="{% url 'house_detail' booking.room.house.pk %}" data-en="View this house" data-sw="Tazama nyumba hii">View this house</a></p>
+        </div>
+      </article>
+    {% empty %}
+      <div class="empty">
+        <p data-en="You have not requested a room yet. Search for a home, choose one, and review its details before requesting a room." data-sw="Bado hujaomba chumba. Tafuta nyumba, chagua moja, na usome maelezo yake kabla ya kuomba chumba.">You have not requested a room yet. Search for a home, choose one, and review its details before requesting a room.</p>
+        <a class="button" href="{% url 'home' %}" data-en="Search homes" data-sw="Tafuta nyumba">Search homes</a>
+      </div>
+    {% endfor %}
+  </section>
+{% endif %}
 {% endblock %}

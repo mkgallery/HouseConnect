@@ -10,23 +10,28 @@
   <header class="site-header">
     <a class="brand" href="{% url 'home' %}">House<span>Connect</span></a>
     <nav>
-      <a href="{% url 'home' %}" data-en="Find a home" data-sw="Tafuta nyumba">Find a home</a>
       {% if user.is_authenticated %}
-        <a href="{% url 'dashboard' %}" data-en="My account" data-sw="Akaunti yangu">My account</a>
+        {% if user.profile.role == "owner" %}
+          <a href="{% url 'dashboard' %}" data-en="Owner dashboard" data-sw="Dashibodi ya mwenye nyumba">Owner dashboard</a>
+        {% else %}
+          <a href="{% url 'home' %}" data-en="Find a home" data-sw="Tafuta nyumba">Find a home</a>
+          <a href="{% url 'dashboard' %}" data-en="My account" data-sw="Akaunti yangu">My account</a>
+        {% endif %}
         <a href="{% url 'logout' %}" data-en="Sign out" data-sw="Toka">Sign out</a>
       {% else %}
+        <a href="{% url 'home' %}" data-en="Find a home" data-sw="Tafuta nyumba">Find a home</a>
         <a href="{% url 'login' %}" data-en="Sign in" data-sw="Ingia">Sign in</a>
         <a class="button small" href="{% url 'register' %}" data-en="Register" data-sw="Jisajili">Register</a>
       {% endif %}
-      <button class="plain-button" id="languageToggle" type="button" aria-label="Change language">SW</button>
-      <button class="plain-button" id="themeToggle" type="button" aria-label="Toggle dark mode">◐</button>
+      <button class="plain-button" id="languageToggle" type="button" aria-label="Change language" data-en-aria-label="Change language" data-sw-aria-label="Badili lugha">SW</button>
+      <button class="plain-button" id="themeToggle" type="button" aria-label="Toggle dark mode" data-en-aria-label="Toggle dark mode" data-sw-aria-label="Badili hali ya giza">◐</button>
     </nav>
   </header>
   <main class="container">
     {% if messages %}{% for message in messages %}<div class="message {{ message.tags }}">{{ message }}</div>{% endfor %}{% endif %}
     {% block content %}{% endblock %}
   </main>
-  <footer>HouseConnect · Simple house rental search</footer>
+  <footer data-en="HouseConnect · Simple house rental search" data-sw="HouseConnect · Utafutaji rahisi wa nyumba za kupanga">HouseConnect · Simple house rental search</footer>
   <script src="{% static 'js/app.js' %}"></script>
 </body>
 </html>

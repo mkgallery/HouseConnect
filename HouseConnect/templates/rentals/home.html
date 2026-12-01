@@ -16,7 +16,7 @@
   <div class="house-grid">
   {% for house in houses %}
     <article class="house-card">
-      {% with photo=house.images.first %}{% if photo %}<img src="{{ photo.image.url }}" alt="{{ photo.caption|default:house.title }}">{% else %}<div class="image-placeholder">House<br>photo</div>{% endif %}{% endwith %}
+      {% with photo=house.images.first %}{% if photo %}<img src="{{ photo.image.url }}" alt="{{ photo.caption|default:house.title }}">{% else %}<div class="image-placeholder" data-en="House photo" data-sw="Picha ya nyumba">House<br>photo</div>{% endif %}{% endwith %}
       <div class="card-content"><span class="pill">{{ house.get_category_display }}</span><h3>{{ house.title }}</h3><p class="muted">{{ house.location }}{% if house.road_distance %} · {{ house.road_distance }}{% endif %}</p>
       <p>From <strong>TSh {{ house.rooms.first.monthly_price|floatformat:0 }}</strong> / month</p><a class="text-link" href="{% url 'house_detail' house.pk %}" data-en="View home" data-sw="Angalia nyumba">View home →</a></div>
     </article>

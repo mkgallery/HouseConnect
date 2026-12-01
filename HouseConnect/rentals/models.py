@@ -2,7 +2,21 @@ from datetime import timedelta
 from django.conf import settings
 from django.core.exceptions import ValidationError
 from django.db import models
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.utils import timezone
+from .storage import PrivateContractStorage
+
+
+class UserProfile(models.Model):
+    class Role(models.TextChoices):
+        RENTER = "renter", "Renter — looking for a house"
+        OWNER = "owner", "House owner — listing a house"
+
+    user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="profile")
+    role = models.CharField(max_length=10, choices=Role.choices, default=Role.RENTER)
+
+    def __str__(self):
+        return f"{self.user} ({self.get_role_display()})"
 
 
 class House(models.Model):
@@ -38,6 +52,19 @@ class House(models.Model):
     @property
     def has_available_room(self):
         return self.rooms.filter(status=Room.Status.AVAILABLE).exists()
+
+
+class HouseContractTerms(models.Model):
+    house = models.OneToOneField(House, on_delete=models.CASCADE, related_name="contract_terms")
+    house_rules = models.TextField()
+    renter_dos = models.TextField()
+    renter_donts = models.TextField()
+    owner_dos = models.TextField()
+    owner_donts = models.TextField()
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f"Contract terms for {self.house}"
 
 
 class HouseImage(models.Model):
@@ -112,12 +139,58 @@ class Booking(models.Model):
         return booking
 
     def release_by_owner(self):
-        if self.status == self.Status.RELEASED:
-            return
+        if self.status != self.Status.HELD:
+            raise ValidationError("Only a pending room request can be released.")
         self.status = self.Status.RELEASED
         self.save(update_fields=["status", "updated_at"])
         self.room.status = Room.Status.AVAILABLE
         self.room.save(update_fields=["status"])
+
+
+class RentalContract(models.Model):
+    class Status(models.TextChoices):
+        ISSUED = "issued", "Issued — waiting for renter signature"
+        SIGNED = "signed", "Signed — waiting for owner review"
+        COMPLETE = "complete", "Complete"
+
+    booking = models.OneToOneField(Booking, on_delete=models.PROTECT, related_name="rental_contract")
+    renter_name = models.CharField(max_length=120)
+    renter_phone = models.CharField(max_length=30)
+    owner_name = models.CharField(max_length=120)
+    owner_phone = models.CharField(max_length=30)
+    house_number = models.CharField(max_length=50)
+    house_title = models.CharField(max_length=150)
+    house_area = models.CharField(max_length=150)
+    house_address = models.CharField(max_length=255, blank=True)
+    room_number = models.CharField(max_length=50)
+    room_type = models.CharField(max_length=20)
+    monthly_rent = models.DecimalField(max_digits=10, decimal_places=2)
+    deposit_amount = models.DecimalField(max_digits=10, decimal_places=2)
+    move_in_date = models.DateField()
+    lease_duration = models.CharField(max_length=100)
+    payment_due_day = models.PositiveSmallIntegerField(
+        validators=[MinValueValidator(1), MaxValueValidator(31)],
+    )
+    house_rules = models.TextField()
+    renter_dos = models.TextField()
+    renter_donts = models.TextField()
+    owner_dos = models.TextField()
+    owner_donts = models.TextField()
+    status = models.CharField(max_length=10, choices=Status.choices, default=Status.ISSUED)
+    signed_pdf = models.FileField(
+        storage=PrivateContractStorage(),
+        upload_to="signed/",
+        blank=True,
+    )
+    issued_at = models.DateTimeField(auto_now_add=True)
+    signed_uploaded_at = models.DateTimeField(null=True, blank=True)
+    completed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ["-issued_at"]
+
+    def __str__(self):
+        return f"Contract {self.pk} — {self.house_number}/{self.room_number}"
 
 
 class Notification(models.Model):

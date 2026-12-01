@@ -31,6 +31,7 @@ services:
       EMAIL_BACKEND: ${EMAIL_BACKEND:-django.core.mail.backends.console.EmailBackend}
     volumes:
       - media_data:/app/media
+      - private_contract_data:/app/private_contracts
     depends_on:
       db:
         condition: service_healthy
@@ -38,3 +39,4 @@ services:
 volumes:
   mysql_data:
   media_data:
+  private_contract_data:
