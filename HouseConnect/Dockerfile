@@ -8,6 +8,6 @@ RUN pip install --no-cache-dir --prefer-binary --timeout 120 --retries 10 -r req
 COPY . .
 RUN mkdir -p /app/media
 COPY docker-entrypoint.sh /entrypoint.sh
-RUN chmod +x /entrypoint.sh
+RUN sed -i 's/\r$//' /entrypoint.sh && chmod +x /entrypoint.sh
 ENTRYPOINT ["/entrypoint.sh"]
 CMD ["gunicorn", "houseconnect.wsgi:application", "--bind", "0.0.0.0:8000"]
