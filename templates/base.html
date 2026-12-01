@@ -1,0 +1,32 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}HouseConnect{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="{% url 'home' %}">House<span>Connect</span></a>
+    <nav>
+      <a href="{% url 'home' %}" data-en="Find a home" data-sw="Tafuta nyumba">Find a home</a>
+      {% if user.is_authenticated %}
+        <a href="{% url 'dashboard' %}" data-en="My account" data-sw="Akaunti yangu">My account</a>
+        <a href="{% url 'logout' %}" data-en="Sign out" data-sw="Toka">Sign out</a>
+      {% else %}
+        <a href="{% url 'login' %}" data-en="Sign in" data-sw="Ingia">Sign in</a>
+        <a class="button small" href="{% url 'register' %}" data-en="Register" data-sw="Jisajili">Register</a>
+      {% endif %}
+      <button class="plain-button" id="languageToggle" type="button" aria-label="Change language">SW</button>
+      <button class="plain-button" id="themeToggle" type="button" aria-label="Toggle dark mode">◐</button>
+    </nav>
+  </header>
+  <main class="container">
+    {% if messages %}{% for message in messages %}<div class="message {{ message.tags }}">{{ message }}</div>{% endfor %}{% endif %}
+    {% block content %}{% endblock %}
+  </main>
+  <footer>HouseConnect · Simple house rental search</footer>
+  <script src="{% static 'js/app.js' %}"></script>
+</body>
+</html>
