@@ -1,0 +1,15 @@
+#! kustomization.yaml
+# Generated code, do not edit
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+    - 0-houseconnect-namespace.yaml
+    - db-deployment.yaml
+    - db-expose.yaml
+    - db-mysql-data-persistentVolumeClaim.yaml
+    - default-network-policy.yaml
+    - web-deployment.yaml
+    - web-expose.yaml
+    - web-media-data-persistentVolumeClaim.yaml
+    - web-private-contract-data-persistentVolumeClaim.yaml
+    - web-service.yaml
